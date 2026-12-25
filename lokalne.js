@@ -1,5 +1,17 @@
 /* Zapis danych tylko na tym urządzeniu. Zastępuje bazę z wersji w Claude i ma ten sam kształt. */
 'use strict';
+/* powrót z logowania Google: token trafia do pamięci telefonu, a adres jest od razu czyszczony */
+(() => {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (!h.has('state') || !(h.has('access_token') || h.has('error'))) return;
+  let want = null; try { want = localStorage.getItem('organizer-google-state'); localStorage.removeItem('organizer-google-state'); } catch {}
+  history.replaceState(null, '', location.pathname + '#kalendarz');
+  const sc = (h.get('scope') || '');
+  if (!want || want !== h.get('state')) window.GRET = { err: 'Logowanie wróciło w innym oknie niż aplikacja. Otwórz aplikację z ikony i spróbuj ponownie.' };
+  else if (h.has('error')) window.GRET = { err: h.get('error') === 'access_denied' ? 'Nie udzielono zgody w Google.' : 'Google zwrócił błąd logowania: ' + h.get('error').slice(0, 60) };
+  else if (!sc.includes('calendar.app.created')) window.GRET = { err: 'Zaznacz w Google zgodę na kalendarze i zaloguj się ponownie.' };
+  else { localStorage.setItem('organizer-google-token', JSON.stringify({ t: h.get('access_token'), exp: Date.now() + (+h.get('expires_in') || 3600) * 1000 })); window.GRET = {}; }
+})();
 (() => {
   const KEY = 'organizer-dane';
   let data = {}, broken = false;
